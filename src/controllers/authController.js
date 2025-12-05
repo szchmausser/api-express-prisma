@@ -1,5 +1,7 @@
-const register = (req, res) => {
-    res.json({ message: "Hello World from register!" });
+const register = async (req, res) => {
+    const body = req.body;
+
+    res.json(body);
 };
 
 const login = (req, res) => {
