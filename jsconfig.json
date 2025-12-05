@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext", // Indica que uses el sistema de módulos de Node moderno (ESM)
+    "moduleResolution": "NodeNext", // Indica el método de resolución de módulos moderno de Node
+    "allowJs": true,
+    // La clave principal para forzar la extensión:
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": ["**/*.js", "**/*.mjs"]
+}
