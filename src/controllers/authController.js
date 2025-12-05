@@ -1,5 +1,6 @@
 import { prisma } from "../config/db.js";
 import bcrypt from "bcrypt";
+import generateToken from "../utils/generateToken.js";
 
 const register = async (req, res) => {
   const { name, email, password } = req.body;
@@ -62,6 +63,8 @@ const login = async (req, res) => {
     return res.status(400).json({ error: "Invalid password" });
   }
 
+  const token = generateToken(userExists.id);
+
   res.status(200).json({
     status: "success",
     data: {
@@ -69,6 +72,7 @@ const login = async (req, res) => {
         id: userExists.id,
         email: userExists.email,
       },
+      token,
     },
   });
 };
