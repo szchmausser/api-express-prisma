@@ -5,6 +5,7 @@ import "dotenv/config";
 import { connectDB, disconnectDB } from "./config/db.js";
 import movieRoutes from "./routes/movieRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import configureCors from "./middlewares/corsMiddleware.js";
 
 config();
 connectDB();
@@ -12,8 +13,9 @@ connectDB();
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-// Security middleware // 🚀 APLICACIÓN DE HELMET: Debe ir primero este middleware.
+// 🚀 MIDDLEWARES DE SEGURIDAD
 app.use(configureHelmet());
+app.use(configureCors());
 
 //Body parsing middlewares
 app.use(express.json());
