@@ -1,9 +1,19 @@
-// src/middlewares/securityMiddleware.js
+/* ============================================
+   SECURITY MIDDLEWARE (Helmet)
+   ============================================ */
 
 import helmet from "helmet";
 
 /**
- * Configura y devuelve el middleware de Helmet con la configuración por defecto.
+ * Configures Helmet middleware with default security settings.
+ *
+ * Helmet automatically sets various HTTP headers to protect against:
+ * - Cross-Site Scripting (XSS)
+ * - Clickjacking
+ * - MIME type sniffing
+ * - And other common web vulnerabilities
+ *
+ * @returns {Function} Express middleware
  */
 const configureHelmet = () => {
   return helmet();

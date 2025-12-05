@@ -1,10 +1,19 @@
+/* ============================================
+   DATABASE CONFIGURATION
+   ============================================ */
+
 import { PrismaClient } from "../generated/prisma/client.ts";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 
+// SQLite adapter for Prisma (better performance with better-sqlite3 driver)
 const adapter = new PrismaBetterSqlite3({
   url: process.env.DATABASE_URL || "file:./dev.db",
 });
 
+/**
+ * Establishes connection to the database via Prisma.
+ * Exits the process if connection fails.
+ */
 const connectDB = async () => {
   try {
     await prisma.$connect();
@@ -15,9 +24,16 @@ const connectDB = async () => {
   }
 };
 
+/**
+ * Gracefully disconnects from the database.
+ * Used during server shutdown to clean up resources.
+ */
 const disconnectDB = async () => {
   await prisma.$disconnect();
 };
 
+// Export Prisma client instance (used throughout the app)
 export const prisma = new PrismaClient({ adapter });
+
+// Export connection utilities
 export { connectDB, disconnectDB };

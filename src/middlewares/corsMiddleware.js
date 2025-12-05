@@ -1,27 +1,29 @@
-// src/middlewares/corsMiddleware.js
+/* ============================================
+   CORS MIDDLEWARE
+   ============================================ */
 
 import cors from "cors";
 
 /**
- * Configura y devuelve el middleware de CORS.
- * Es crucial para permitir que el frontend envíe cookies (credenciales)
- * cuando está en un origen diferente.
+ * Configures CORS (Cross-Origin Resource Sharing) middleware.
+ *
+ * Enables the frontend to make requests from a different origin
+ * and allows sending credentials (cookies) in cross-origin requests.
+ *
+ * @returns {Function} Express middleware
  */
 const configureCors = () => {
   const corsOptions = {
-    // 🚨 Configuración de Origen (Origin):
-    // Define el único dominio/puerto permitido para hacer peticiones.
+    // Allowed origin (where the frontend is hosted)
     origin: "http://localhost:3000",
 
-    // 🔑 Credenciales:
-    // 'true' es NECESARIO para que el navegador incluya tu cookie HTTP-only
-    // en las peticiones cross-origin a tu API.
+    // Enable sending cookies in cross-origin requests (required for HTTP-only cookies)
     credentials: true,
 
-    // Opcional: Define los métodos HTTP permitidos (GET, POST, etc.)
+    // Allowed HTTP methods
     methods: ["GET", "POST", "PUT", "DELETE"],
 
-    // Opcional: Define los encabezados permitidos
+    // Allowed request headers
     allowedHeaders: ["Content-Type", "Authorization"],
   };
 
