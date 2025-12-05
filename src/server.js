@@ -9,8 +9,12 @@ config();
 connectDB();
 
 const app = express();
+// Problemas críticos que impedían que tu rate limiting funcionara (1):
+// Trust proxy - Required if behind a proxy (nginx, load balancer, etc.). This ensures that rate limiting works correctly by detecting real client IPs
+// Cuando estás en desarrollo local (especialmente con localhost o detrás de un proxy), Express necesita confiar en el proxy para detectar la IP real del cliente. Sin esto, todas las peticiones parecen venir de la misma IP (127.0.0.1), y el rate limiter cuenta todas las peticiones como si fueran de un mismo usuario.
+app.set("trust proxy", 1);
 
-//Body parsing middlewares 
+//Body parsing middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -20,7 +24,11 @@ app.use("/auth", authRoutes);
 
 const PORT = process.env.PORT || 5001;
 
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// Problemas críticos que impedían que tu rate limiting funcionara (2):
+// tenías app.listen() pero no estabas guardando la referencia en una variable llamada server. Esto es necesario para los handlers de shutdown y para que el rate limiting funcione correctamente.
+const server = app.listen(PORT, () =>
+  console.log(`Server running on port ${PORT}`)
+);
 
 // Handle unhandled promise rejections (e.g., database connection errors)
 process.on("unhandledRejection", (err) => {
