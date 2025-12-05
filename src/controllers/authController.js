@@ -63,7 +63,7 @@ const login = async (req, res) => {
     return res.status(400).json({ error: "Invalid password" });
   }
 
-  const token = generateToken(userExists.id);
+  const token = generateToken(userExists.id, res);
 
   res.status(200).json({
     status: "success",
@@ -77,4 +77,13 @@ const login = async (req, res) => {
   });
 };
 
-export { register, login };
+const logout = async (req, res) => {
+  res.cookie("token", "", {
+    httpOnly: true,
+    expires: new Date(0),
+  });
+
+  res.status(200).json({ status: "success", message: "User logged out" });
+};
+
+export { register, login, logout };
