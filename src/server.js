@@ -1,62 +1,86 @@
+/* =========================================
+   1. IMPORTACIONES & CONFIGURACIÓN PREVIA
+   ========================================= */
+// Librerías externas
 import express from "express";
-import configureHelmet from "./middlewares/securityMiddleware.js";
-import { config } from "dotenv";
 import "dotenv/config";
+
+// Configuración de Base de Datos
 import { connectDB, disconnectDB } from "./config/db.js";
+
+// Middlewares de Seguridad y Configuración
+import configureHelmet from "./middlewares/securityMiddleware.js";
+import configureCors from "./middlewares/corsMiddleware.js";
+import { errorHandler, notFound } from "./middlewares/errorMiddleware.js";
+
+// Rutas de la API (Asegúrate de que estas existan)
 import movieRoutes from "./routes/movieRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-import configureCors from "./middlewares/corsMiddleware.js";
+import initializeProcessHandlers from "./config/processHandlers.js";
 
-config();
-connectDB();
-
+/* =========================================
+   2. INICIALIZACIÓN DE LA APP & DB
+   ========================================= */
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-// 🚀 MIDDLEWARES DE SEGURIDAD
+// Iniciamos la conexión a la base de datos
+connectDB();
+
+/* =========================================
+   3. AJUSTES DEL MOTOR EXPRESS (SETTINGS)
+   ========================================= */
+/**
+ * Configuración: Trust Proxy
+ * Permite a Express detectar la IP real del cliente detrás de proxies.
+ */
+app.set("trust proxy", 1);
+
+/* =========================================
+   4. MIDDLEWARES GLOBALES (PIPELINE)
+   ========================================= */
+// 4.1. Seguridad (Prioridad Alta)
 app.use(configureHelmet());
 app.use(configureCors());
 
-//Body parsing middlewares
+// 4.2. Procesamiento de Datos
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Problemas críticos que impedían que tu rate limiting funcionara (1):
-// Trust proxy - Required if behind a proxy (nginx, load balancer, etc.). This ensures that rate limiting works correctly by detecting real client IPs
-// Cuando estás en desarrollo local (especialmente con localhost o detrás de un proxy), Express necesita confiar en el proxy para detectar la IP real del cliente. Sin esto, todas las peticiones parecen venir de la misma IP (127.0.0.1), y el rate limiter cuenta todas las peticiones como si fueran de un mismo usuario.
-app.set("trust proxy", 1);
-
-//Routes
+/* =========================================
+   5. DEFINICIÓN DE RUTAS (ENDPOINTS)
+   ========================================= */
 app.use("/movies", movieRoutes);
 app.use("/auth", authRoutes);
 
-// Problemas críticos que impedían que tu rate limiting funcionara (2):
-// tenías app.listen() pero no estabas guardando la referencia en una variable llamada server. Esto es necesario para los handlers de shutdown y para que el rate limiting funcione correctamente.
+// ===============================================
+// 6. MANEJO DE ERRORES EN EL CICLO DE PETICIÓN
+// ⚠️ ESTOS DEBEN IR DESPUÉS DE TODAS LAS RUTAS ⚠️
+// ===============================================
+
+// 6.1. Manejador de Rutas No Encontradas (404)
+app.use(notFound);
+
+// 6.2. Manejador de Errores Global (Captura errores lanzados por rutas o middlewares)
+app.use(errorHandler);
+
+/* =========================================
+   7. ARRANQUE DEL SERVIDOR
+   ========================================= */
+/**
+ * Servidor HTTP
+ * Guardamos la instancia para el cierre seguro (Graceful Shutdown).
+ */
+
 const server = app.listen(PORT, () =>
   console.log(`Server running on port ${PORT}`)
 );
 
-// Handle unhandled promise rejections (e.g., database connection errors)
-process.on("unhandledRejection", (err) => {
-  console.error("Unhandled Rejection:", err);
-  server.close(async () => {
-    await disconnectDB();
-    process.exit(1);
-  });
-});
-
-// Handle uncaught exceptions
-process.on("uncaughtException", async (err) => {
-  console.error("Uncaught Exception:", err);
-  await disconnectDB();
-  process.exit(1);
-});
-
-// Graceful shutdown
-process.on("SIGTERM", async () => {
-  console.log("SIGTERM received, shutting down gracefully");
-  server.close(async () => {
-    await disconnectDB();
-    process.exit(0);
-  });
-});
+/* =========================================
+   8. GESTIÓN DE PROCESOS (LIFECYCLE)
+   ========================================= */
+/**
+ * Manejo de promesas rechazadas no controladas. Inicializamos los manejadores de cierre seguro.
+ * Les pasamos las referencias a 'server' y 'disconnectDB'.
+ */
+initializeProcessHandlers(server, disconnectDB);
