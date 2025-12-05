@@ -1,5 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// prisma\schema.prisma (Estilo Eloquent/Inferible)
 
 generator client {
   provider = "prisma-client"
@@ -10,60 +9,96 @@ datasource db {
   provider = "sqlite"
 }
 
-model User {
-  id       String @id @default(uuid())
-  name     String
-  email    String @unique
-  password String
+// ===================================================================
+// MODELO USER
+// ===================================================================
 
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
   createdAt DateTime @default(now())
 
-  // Relations
-  movies         Movie[]         @relation("MovieCreator")
+  // Relaciones:
+
+  // movies: Relación UNO a MUCHOS. (Un User puede tener muchas Movies)
+  // [Cardinalidad: Mucho (Movie[])]
+  movies Movie[]
+
+  // watchlistItems: Relación UNO a MUCHOS (a través de la tabla de unión). (Un User puede tener muchos WatchlistItems)
+  // [Cardinalidad: Mucho (WatchlistItem[])]
   watchlistItems WatchlistItem[]
 }
 
+// ===================================================================
+// MODELO MOVIE
+// ===================================================================
+
 model Movie {
-  id          String   @id @default(uuid())
+  id          String  @id @default(uuid())
   title       String
   overview    String?
   releaseYear Int
-  genres      Genre[]
+  genres      Json    @default("[]")
   runtime     Int?
   posterUrl   String?
-  createdBy   String
-  createdAt   DateTime @default(now())
 
-  creator        User            @relation("MovieCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  // Clave Foránea (FK) siguiendo la convención: userId
+  userId String
+
+  createdAt DateTime @default(now())
+
+  // user: Relación MUCHOS a UNO. (Una Movie pertenece a un User)
+  // [Cardinalidad: Uno (User)]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // watchlistItems: Relación UNO a MUCHOS (a través de la tabla de unión). (Una Movie puede estar en muchos WatchlistItems)
+  // [Cardinalidad: Mucho (WatchlistItem[])]
   watchlistItems WatchlistItem[]
 }
 
+// ===================================================================
+// MODELO WATCHLISTITEM (Tabla de Unión Muchos a Muchos)
+// ===================================================================
+
 model WatchlistItem {
-  id        String          @id @default(uuid())
-  userId    String
-  movieId   String
+  id String @id @default(uuid())
+
+  // Claves Foráneas (FK) para la relación Muchos a Muchos entre User y Movie.
+  userId  String
+  movieId String
+
   status    WatchlistStatus @default(PLANNED)
   rating    Int?
   notes     String?
   createdAt DateTime        @default(now())
-  updatedAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
-  // Relations
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // user: Relación MUCHOS a UNO. (Un WatchlistItem pertenece a un User)
+  // [Cardinalidad: Uno (User)]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // movie: Relación MUCHOS a UNO. (Un WatchlistItem se refiere a una Movie)
+  // [Cardinalidad: Uno (Movie)]
   movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
 
+  // Restricción de unicidad compuesta (IMPORTANTE):
+  // Esta restricción es la que fuerzá la tabla a actuar como una tabla de **PERTENENCIA** (M:N).
+  // Significado: Un usuario (userId) solo puede tener UNA entrada por película (movieId). 
+  // Si esta línea se omitiera, la tabla se convertiría en una tabla de **EVENTOS/INSTANCIAS**
+  // (como un Historial de Compras o un Log de Sesiones) donde se permiten múltiples registros 
+  // para la misma combinación de User y Movie.
   @@unique([userId, movieId])
 }
+
+// ===================================================================
+// ENUM
+// ===================================================================
 
 enum WatchlistStatus {
   PLANNED
   WATCHING
   COMPLETED
   DROPPED
-}
-
-model Genre {
-  id     String  @id @default(uuid())
-  name   String  @unique
-  movies Movie[]
 }
