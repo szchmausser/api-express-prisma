@@ -17,7 +17,7 @@ const register = async (req, res) => {
   });
 
   if (userExists) {
-    return res.status(400).json({ message: "User already exists" });
+    return res.status(400).json({ error: "User already exists" });
   }
 
   const salt = await bcrypt.genSalt(10);
@@ -37,8 +37,40 @@ const register = async (req, res) => {
   });
 };
 
-const login = (req, res) => {
-  res.json({ message: "Hello World from login!" });
+const login = async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res
+      .status(400)
+      .json({ error: "The fields: email and password are required" });
+  }
+
+  const userExists = await prisma.user.findUnique({
+    where: {
+      email: email,
+    },
+  });
+
+  if (!userExists) {
+    return res.status(400).json({ error: "User not found" });
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, userExists.password);
+
+  if (!isPasswordValid) {
+    return res.status(400).json({ error: "Invalid password" });
+  }
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      user: {
+        id: userExists.id,
+        email: userExists.email,
+      },
+    },
+  });
 };
 
 export { register, login };
