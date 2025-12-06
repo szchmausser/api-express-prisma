@@ -4,7 +4,8 @@
 
 // Core
 import express from "express";
-import "dotenv/config";
+import "dotenv/config"; // Must be imported FIRST to load .env variables
+import { env } from "./config/env.js"; // Then validate them
 
 // Database
 import { connectDB, disconnectDB } from "./config/db.js";
@@ -26,7 +27,7 @@ import initializeProcessHandlers from "./config/processHandlers.js";
    ============================================ */
 
 const app = express();
-const PORT = process.env.PORT || 5001;
+const PORT = env.PORT;
 
 connectDB();
 

@@ -1,3 +1,5 @@
+import { env } from "../config/env.js";
+
 /* ============================================
    ERROR HANDLING MIDDLEWARE
    ============================================ */
@@ -20,7 +22,7 @@ const errorHandler = (err, req, res, next) => {
   res.json({
     message: err.message,
     // Include stack trace only in development for debugging
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
+    stack: env.NODE_ENV === "development" ? err.stack : null,
   });
 };
 

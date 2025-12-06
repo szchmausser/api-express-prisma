@@ -3,6 +3,7 @@
    ============================================ */
 
 import cors from "cors";
+import { env } from "../config/env.js";
 
 /**
  * Configures CORS (Cross-Origin Resource Sharing) middleware.
@@ -15,7 +16,7 @@ import cors from "cors";
 const configureCors = () => {
   const corsOptions = {
     // Allowed origin (where the frontend is hosted)
-    origin: "http://localhost:3000",
+    origin: env.FRONTEND_URL,
 
     // Enable sending cookies in cross-origin requests (required for HTTP-only cookies)
     credentials: true,

@@ -4,10 +4,11 @@
 
 import { PrismaClient } from "../generated/prisma/client.ts";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { env } from "./env.js";
 
 // SQLite adapter for Prisma (better performance with better-sqlite3 driver)
 const adapter = new PrismaBetterSqlite3({
-  url: process.env.DATABASE_URL || "file:./dev.db",
+  url: env.DATABASE_URL,
 });
 
 /**

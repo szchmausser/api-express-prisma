@@ -1,3 +1,5 @@
+import { env } from "../config/env.js";
+
 /* ============================================
    JWT TOKEN GENERATION UTILITY
    ============================================ */
@@ -20,14 +22,14 @@ const generateToken = (userId, res) => {
   const payload = { id: userId };
 
   // Generate JWT token
-  const token = jwt.sign(payload, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || "1h",
+  const token = jwt.sign(payload, env.JWT_SECRET, {
+    expiresIn: env.JWT_EXPIRES_IN,
   });
 
   // Set token as HTTP-only cookie
   res.cookie("token", token, {
     httpOnly: true, // Prevent XSS attacks
-    secure: process.env.NODE_ENV === "production", // HTTPS only in production
+    secure: env.NODE_ENV === "production", // HTTPS only in production
     sameSite: "strict", // CSRF protection
     maxAge: 1000 * 60 * 60, // 1 hour
   });
