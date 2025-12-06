@@ -8,7 +8,13 @@ import {
   serverErrorResponse,
 } from "../utils/apiResponse.js";
 
-// @route GET /users
+/**
+ * Retrieve all users.
+ *
+ * @route GET /users
+ * @returns {Object} 200 - List of users
+ * @returns {Object} 500 - Server error
+ */
 const getAllUsers = async (req, res) => {
   try {
     const users = await prisma.user.findMany({
@@ -26,7 +32,15 @@ const getAllUsers = async (req, res) => {
   }
 };
 
-// @route GET /users/:id
+/**
+ * Retrieve a specific user by ID.
+ *
+ * @route GET /users/:id
+ * @param {string} req.params.id - User ID
+ * @returns {Object} 200 - User details
+ * @returns {Object} 404 - User not found
+ * @returns {Object} 500 - Server error
+ */
 const getUserById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -50,7 +64,18 @@ const getUserById = async (req, res) => {
   }
 };
 
-// @route POST /users
+/**
+ * Create a new user (Admin function or implementation dependent).
+ *
+ * @route POST /users
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.name - User's name
+ * @param {string} req.body.email - User's email
+ * @param {string} req.body.password - User's password
+ * @returns {Object} 201 - Created user
+ * @returns {Object} 400 - Validation error
+ * @returns {Object} 500 - Server error
+ */
 const createUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -96,7 +121,17 @@ const createUser = async (req, res) => {
   }
 };
 
-// @route PUT /users/:id
+/**
+ * Update an existing user.
+ *
+ * @route PUT /users/:id
+ * @param {string} req.params.id - User ID
+ * @param {Object} req.body - Fields to update (name, email, password)
+ * @returns {Object} 200 - Updated user
+ * @returns {Object} 404 - User not found
+ * @returns {Object} 400 - Email already in use
+ * @returns {Object} 500 - Server error
+ */
 const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
@@ -138,7 +173,15 @@ const updateUser = async (req, res) => {
   }
 };
 
-// @route DELETE /users/:id
+/**
+ * Delete a user by ID.
+ *
+ * @route DELETE /users/:id
+ * @param {string} req.params.id - User ID
+ * @returns {Object} 200 - Success message
+ * @returns {Object} 404 - User not found
+ * @returns {Object} 500 - Server error
+ */
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;

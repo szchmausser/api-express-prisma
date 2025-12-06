@@ -3,6 +3,14 @@ import { env } from "../config/env.js";
 import { prisma } from "../config/db.js";
 import { unauthorizedResponse } from "../utils/apiResponse.js";
 
+/**
+ * Protects routes by verifying the JWT token within the 'token' cookie.
+ * If valid, it attaches the user object to `req.user`, including their roles and permissions.
+ *
+ * @param {Object} req - Express request
+ * @param {Object} res - Express response
+ * @param {Function} next - Express next middleware
+ */
 export const protect = async (req, res, next) => {
   try {
     const token = req.cookies?.token;
@@ -15,7 +23,18 @@ export const protect = async (req, res, next) => {
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: { id: true, name: true, email: true, createdAt: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+        roles: {
+          include: {
+            permissions: true,
+          },
+        },
+        permissions: true, // direct permissions
+      },
     });
 
     if (!user) {

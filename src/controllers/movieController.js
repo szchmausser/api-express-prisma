@@ -7,7 +7,13 @@ import {
   serverErrorResponse,
 } from "../utils/apiResponse.js";
 
-// @route GET /movies
+/**
+ * Retrieve all movies.
+ *
+ * @route GET /movies
+ * @returns {Object} 200 - List of movies
+ * @returns {Object} 500 - Server error
+ */
 const getAllMovies = async (req, res) => {
   try {
     const movies = await prisma.movie.findMany({
@@ -25,7 +31,15 @@ const getAllMovies = async (req, res) => {
   }
 };
 
-// @route GET /movies/:id
+/**
+ * Retrieve a specific movie by ID.
+ *
+ * @route GET /movies/:id
+ * @param {string} req.params.id - Movie ID
+ * @returns {Object} 200 - Movie details
+ * @returns {Object} 404 - Movie not found
+ * @returns {Object} 500 - Server error
+ */
 const getMovieById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -45,7 +59,21 @@ const getMovieById = async (req, res) => {
   }
 };
 
-// @route POST /movies
+/**
+ * Create a new movie.
+ *
+ * @route POST /movies
+ * @param {Object} req.body - Movie data
+ * @param {string} req.body.title - Movie title
+ * @param {string} req.body.overview - Movie overview
+ * @param {number} req.body.releaseYear - Release year
+ * @param {Array} req.body.genres - List of genres
+ * @param {number} req.body.runtime - Runtime in minutes
+ * @param {string} req.body.posterUrl - URL of the poster image
+ * @returns {Object} 201 - Created movie
+ * @returns {Object} 400 - Validation error
+ * @returns {Object} 500 - Server error
+ */
 const createMovie = async (req, res) => {
   try {
     const { title, overview, releaseYear, genres, runtime, posterUrl } =
@@ -92,7 +120,17 @@ const createMovie = async (req, res) => {
   }
 };
 
-// @route PUT /movies/:id
+/**
+ * Update an existing movie.
+ *
+ * @route PUT /movies/:id
+ * @param {string} req.params.id - Movie ID
+ * @param {Object} req.body - Fields to update
+ * @returns {Object} 200 - Updated movie
+ * @returns {Object} 404 - Movie not found
+ * @returns {Object} 403 - Unauthorized (not owner)
+ * @returns {Object} 500 - Server error
+ */
 const updateMovie = async (req, res) => {
   try {
     const { id } = req.params;
@@ -134,7 +172,16 @@ const updateMovie = async (req, res) => {
   }
 };
 
-// @route DELETE /movies/:id
+/**
+ * Delete a movie by ID.
+ *
+ * @route DELETE /movies/:id
+ * @param {string} req.params.id - Movie ID
+ * @returns {Object} 200 - Success message
+ * @returns {Object} 404 - Movie not found
+ * @returns {Object} 403 - Unauthorized (not owner)
+ * @returns {Object} 500 - Server error
+ */
 const deleteMovie = async (req, res) => {
   try {
     const { id } = req.params;

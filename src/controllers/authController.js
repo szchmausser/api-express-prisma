@@ -113,6 +113,14 @@ const login = async (req, res) => {
     // Find user by email
     const userExists = await prisma.user.findUnique({
       where: { email },
+      include: {
+        roles: {
+          include: {
+            permissions: true,
+          },
+        },
+        permissions: true,
+      },
     });
 
     if (!userExists) {
@@ -126,6 +134,21 @@ const login = async (req, res) => {
       return errorResponse(res, "Invalid password", 401);
     }
 
+    // Flatten permissions for frontend
+    const permissions = new Set();
+
+    if (userExists.roles) {
+      userExists.roles.forEach((role) => {
+        if (role.permissions) {
+          role.permissions.forEach((p) => permissions.add(p.name));
+        }
+      });
+    }
+
+    if (userExists.permissions) {
+      userExists.permissions.forEach((p) => permissions.add(p.name));
+    }
+
     // Generate JWT and set HTTP-only cookie
     const token = generateToken(userExists.id, res);
 
@@ -137,6 +160,7 @@ const login = async (req, res) => {
           name: userExists.name,
           email: userExists.email,
         },
+        permissions: Array.from(permissions),
         token,
       },
       "Login successful"

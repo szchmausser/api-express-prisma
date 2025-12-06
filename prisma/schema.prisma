@@ -29,6 +29,34 @@ model User {
   // watchlistItems: Relación UNO a MUCHOS (a través de la tabla de unión). (Un User puede tener muchos WatchlistItems)
   // [Cardinalidad: Mucho (WatchlistItem[])]
   watchlistItems WatchlistItem[]
+
+  // Relaciones de Seguridad (RBAC)
+  roles       Role[]
+  permissions Permission[] // Permisos directos (Opcional)
+}
+
+// ===================================================================
+// MODELO ROLE
+// ===================================================================
+
+model Role {
+  id          String       @id @default(uuid())
+  name        String       @unique // ej: "admin", "editor", "user"
+  description String?
+  users       User[]
+  permissions Permission[]
+}
+
+// ===================================================================
+// MODELO PERMISSION
+// ===================================================================
+
+model Permission {
+  id          String  @id @default(uuid())
+  name        String  @unique // ej: "create_movie", "delete_user"
+  description String?
+  roles       Role[]
+  users       User[] // Para permisos directos
 }
 
 // ===================================================================

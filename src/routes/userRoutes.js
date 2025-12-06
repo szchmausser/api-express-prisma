@@ -1,3 +1,7 @@
+/* ============================================
+   USER ROUTES
+   ============================================ */
+
 import express from "express";
 import {
   getAllUsers,
