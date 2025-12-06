@@ -6,6 +6,7 @@
 import express from "express";
 import "dotenv/config"; // Must be imported FIRST to load .env variables
 import { env } from "./config/env.js"; // Then validate them
+import cookieParser from "cookie-parser";
 
 // Database
 import { connectDB, disconnectDB } from "./config/db.js";
@@ -18,6 +19,8 @@ import { errorHandler, notFound } from "./middlewares/errorMiddleware.js";
 // Routes
 import movieRoutes from "./routes/movieRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import watchlistRoutes from "./routes/watchlistRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 // Configuration
 import initializeProcessHandlers from "./config/processHandlers.js";
@@ -45,10 +48,13 @@ app.use(configureCors());
 // Request body parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // API Routes
 app.use("/movies", movieRoutes);
 app.use("/auth", authRoutes);
+app.use("/watchlist", watchlistRoutes);
+app.use("/users", userRoutes);
 
 // Error handlers (must be registered AFTER all routes)
 app.use(notFound); // 404 handler
