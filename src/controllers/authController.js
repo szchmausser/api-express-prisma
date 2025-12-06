@@ -5,6 +5,13 @@
 import { prisma } from "../config/db.js";
 import bcrypt from "bcrypt";
 import generateToken from "../utils/generateToken.js";
+import {
+  successResponse,
+  errorResponse,
+  notFoundResponse,
+  validationErrorResponse,
+  serverErrorResponse,
+} from "../utils/apiResponse.js";
 
 /**
  * Register a new user account.
@@ -16,43 +23,61 @@ import generateToken from "../utils/generateToken.js";
  * @param {string} req.body.password - User's password (will be hashed)
  * @returns {Object} 201 - User created successfully
  * @returns {Object} 400 - Validation error or user already exists
+ * @returns {Object} 500 - Server error
  */
 const register = async (req, res) => {
-  const { name, email, password } = req.body;
+  try {
+    const { name, email, password } = req.body;
 
-  // Validate required fields
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ message: "The fields: name, email, and password are required" });
+    // Validate required fields
+    if (!name || !email || !password) {
+      const errors = {};
+      if (!name) errors.name = "Name is required";
+      if (!email) errors.email = "Email is required";
+      if (!password) errors.password = "Password is required";
+
+      return validationErrorResponse(
+        res,
+        errors,
+        "Please provide all required fields"
+      );
+    }
+
+    // Check if user already exists
+    const userExists = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (userExists) {
+      return errorResponse(res, "A user with this email already exists", 400);
+    }
+
+    // Hash password before storing
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create new user
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+      },
+    });
+
+    return successResponse(
+      res,
+      { user: { id: user.id, name: user.name, email: user.email } },
+      "User registered successfully",
+      201
+    );
+  } catch (error) {
+    console.error("Registration error:", error);
+    return serverErrorResponse(
+      res,
+      "An error occurred during registration. Please try again later."
+    );
   }
-
-  // Check if user already exists
-  const userExists = await prisma.user.findUnique({
-    where: { email },
-  });
-
-  if (userExists) {
-    return res.status(400).json({ error: "User already exists" });
-  }
-
-  // Hash password before storing
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(password, salt);
-
-  // Create new user
-  const user = await prisma.user.create({
-    data: {
-      name,
-      email,
-      password: hashedPassword,
-    },
-  });
-
-  res.status(201).json({
-    status: "success",
-    data: { user: { id: user.id, name: user.name, email: user.email } },
-  });
 };
 
 /**
@@ -63,47 +88,66 @@ const register = async (req, res) => {
  * @param {string} req.body.email - User's email
  * @param {string} req.body.password - User's password
  * @returns {Object} 200 - Login successful with JWT token
- * @returns {Object} 400 - Invalid credentials or missing fields
+ * @returns {Object} 400 - Validation error
+ * @returns {Object} 401 - Invalid credentials
+ * @returns {Object} 404 - User not found
+ * @returns {Object} 500 - Server error
  */
 const login = async (req, res) => {
-  const { email, password } = req.body;
+  try {
+    const { email, password } = req.body;
 
-  // Validate required fields
-  if (!email || !password) {
-    return res
-      .status(400)
-      .json({ error: "The fields: email and password are required" });
-  }
+    // Validate required fields
+    if (!email || !password) {
+      const errors = {};
+      if (!email) errors.email = "Email is required";
+      if (!password) errors.password = "Password is required";
 
-  // Find user by email
-  const userExists = await prisma.user.findUnique({
-    where: { email },
-  });
+      return validationErrorResponse(
+        res,
+        errors,
+        "Please provide all required fields"
+      );
+    }
 
-  if (!userExists) {
-    return res.status(400).json({ error: "User not found" });
-  }
+    // Find user by email
+    const userExists = await prisma.user.findUnique({
+      where: { email },
+    });
 
-  // Verify password
-  const isPasswordValid = await bcrypt.compare(password, userExists.password);
+    if (!userExists) {
+      return notFoundResponse(res, "User not found");
+    }
 
-  if (!isPasswordValid) {
-    return res.status(400).json({ error: "Invalid password" });
-  }
+    // Verify password
+    const isPasswordValid = await bcrypt.compare(password, userExists.password);
 
-  // Generate JWT and set HTTP-only cookie
-  const token = generateToken(userExists.id, res);
+    if (!isPasswordValid) {
+      return errorResponse(res, "Invalid password", 401);
+    }
 
-  res.status(200).json({
-    status: "success",
-    data: {
-      user: {
-        id: userExists.id,
-        email: userExists.email,
+    // Generate JWT and set HTTP-only cookie
+    const token = generateToken(userExists.id, res);
+
+    return successResponse(
+      res,
+      {
+        user: {
+          id: userExists.id,
+          name: userExists.name,
+          email: userExists.email,
+        },
+        token,
       },
-      token,
-    },
-  });
+      "Login successful"
+    );
+  } catch (error) {
+    console.error("Login error:", error);
+    return serverErrorResponse(
+      res,
+      "An error occurred during login. Please try again later."
+    );
+  }
 };
 
 /**
@@ -111,15 +155,24 @@ const login = async (req, res) => {
  *
  * @route POST /auth/logout
  * @returns {Object} 200 - Logout successful
+ * @returns {Object} 500 - Server error
  */
 const logout = async (req, res) => {
-  // Clear the token cookie
-  res.cookie("token", "", {
-    httpOnly: true,
-    expires: new Date(0),
-  });
+  try {
+    // Clear the token cookie
+    res.cookie("token", "", {
+      httpOnly: true,
+      expires: new Date(0),
+    });
 
-  res.status(200).json({ status: "success", message: "User logged out" });
+    return successResponse(res, null, "User logged out successfully");
+  } catch (error) {
+    console.error("Logout error:", error);
+    return serverErrorResponse(
+      res,
+      "An error occurred during logout. Please try again later."
+    );
+  }
 };
 
 export { register, login, logout };
