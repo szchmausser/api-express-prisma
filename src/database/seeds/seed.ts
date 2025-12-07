@@ -6,7 +6,7 @@
  * seeders modulares específicos (ej. UserSeeder, MovieSeeder) para mantener
  * el orden y la limpieza, similar a como funciona en Laravel.
  */
-import { prisma } from "../../config/db.js";
+import { prisma } from "../../lib/db.js";
 import { userSeeder } from "./UserSeeder";
 
 async function main() {

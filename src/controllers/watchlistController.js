@@ -1,159 +1,114 @@
-import { prisma } from "../config/db.js";
-import {
-  successResponse,
-  serverErrorResponse,
-  errorResponse,
-  notFoundResponse,
-  validationErrorResponse,
-} from "../utils/apiResponse.js";
+import { prisma } from "../lib/db.js";
+import { successResponse } from "../utils/apiResponse.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import AppError from "../utils/AppError.js";
 
-const addMovieToWatchlist = async (req, res) => {
-  try {
-    const { movieId, status, rating, notes } = req.body;
-    const userId = req.user.id;
+const addMovieToWatchlist = asyncHandler(async (req, res, next) => {
+  const { movieId, status, rating, notes } = req.body;
+  const userId = req.user.id;
 
-    if (!movieId)
-      return validationErrorResponse(res, { movieId: "Movie ID is required" });
-
-    const movieExists = await prisma.movie.findUnique({
-      where: { id: movieId },
-    });
-    if (!movieExists) return notFoundResponse(res, "Movie not found");
-
-    const existingItem = await prisma.watchlistItem.findUnique({
-      where: { userId_movieId: { userId, movieId } },
-    });
-    if (existingItem)
-      return errorResponse(res, "Movie already in watchlist", 409);
-
-    const validStatuses = ["PLANNED", "WATCHING", "COMPLETED", "DROPPED"];
-    if (status && !validStatuses.includes(status)) {
-      return validationErrorResponse(res, {
-        status: `Must be: ${validStatuses.join(", ")}`,
-      });
-    }
-
-    if (rating !== undefined && rating !== null) {
-      const ratingNum = parseInt(rating);
-      if (isNaN(ratingNum) || ratingNum < 1 || ratingNum > 10) {
-        return validationErrorResponse(res, { rating: "Must be 1-10" });
-      }
-    }
-
-    const data = await prisma.watchlistItem.create({
-      data: {
-        movieId,
-        userId,
-        status: status || "PLANNED",
-        rating: rating ? parseInt(rating) : null,
-        notes: notes || null,
-      },
-      include: { movie: true },
-    });
-
-    return successResponse(res, data, "Movie added", 201);
-  } catch (error) {
-    console.error("Error:", error);
-    return serverErrorResponse(res);
+  const movieExists = await prisma.movie.findUnique({
+    where: { id: movieId },
+  });
+  if (!movieExists) {
+    throw new AppError("Movie not found", 404);
   }
-};
 
-const getWatchlist = async (req, res) => {
-  try {
-    const data = await prisma.watchlistItem.findMany({
-      where: { userId: req.user.id },
-      include: { movie: true },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return successResponse(res, data, `Found ${data.length} items`);
-  } catch (error) {
-    console.error("Error:", error);
-    return serverErrorResponse(res);
+  const existingItem = await prisma.watchlistItem.findUnique({
+    where: { userId_movieId: { userId, movieId } },
+  });
+  if (existingItem) {
+    throw new AppError("Movie already in watchlist", 409);
   }
-};
 
-const updateWatchlistItem = async (req, res) => {
-  try {
-    const { movieId, status, rating, notes } = req.body;
-    const userId = req.user.id;
+  // Status validation handled by middleware
 
-    if (!movieId)
-      return validationErrorResponse(res, { movieId: "Movie ID required" });
+  // Rating validation handled by middleware
 
-    const existingItem = await prisma.watchlistItem.findUnique({
-      where: { userId_movieId: { userId, movieId } },
-    });
-    if (!existingItem) return notFoundResponse(res, "Not in watchlist");
+  const data = await prisma.watchlistItem.create({
+    data: {
+      movieId,
+      userId,
+      status: status || "PLANNED",
+      rating: rating ? parseInt(rating) : null,
+      notes: notes || null,
+    },
+    include: { movie: true },
+  });
 
-    const updateData = {};
+  return successResponse(res, data, "Movie added", 201);
+});
 
-    if (status !== undefined) {
-      const validStatuses = ["PLANNED", "WATCHING", "COMPLETED", "DROPPED"];
-      if (!validStatuses.includes(status)) {
-        return validationErrorResponse(res, {
-          status: `Must be: ${validStatuses.join(", ")}`,
-        });
-      }
-      updateData.status = status;
-    }
+const getWatchlist = asyncHandler(async (req, res, next) => {
+  const data = await prisma.watchlistItem.findMany({
+    where: { userId: req.user.id },
+    include: { movie: true },
+    orderBy: { createdAt: "desc" },
+  });
 
-    if (rating !== undefined) {
-      if (rating === null) {
-        updateData.rating = null;
-      } else {
-        const ratingNum = parseInt(rating);
-        if (isNaN(ratingNum) || ratingNum < 1 || ratingNum > 10) {
-          return validationErrorResponse(res, { rating: "Must be 1-10" });
-        }
-        updateData.rating = ratingNum;
-      }
-    }
+  return successResponse(res, data, `Found ${data.length} items`);
+});
 
-    if (notes !== undefined) updateData.notes = notes || null;
+const updateWatchlistItem = asyncHandler(async (req, res, next) => {
+  const { movieId, status, rating, notes } = req.body;
+  const userId = req.user.id;
 
-    if (Object.keys(updateData).length === 0) {
-      return validationErrorResponse(res, {
-        message: "Provide at least one field",
-      });
-    }
-
-    const data = await prisma.watchlistItem.update({
-      where: { userId_movieId: { userId, movieId } },
-      data: updateData,
-      include: { movie: true },
-    });
-
-    return successResponse(res, data, "Updated");
-  } catch (error) {
-    console.error("Error:", error);
-    return serverErrorResponse(res);
+  if (!movieId) {
+    throw new AppError("Movie ID required", 400);
   }
-};
 
-const removeMovieFromWatchlist = async (req, res) => {
-  try {
-    const { movieId } = req.body;
-    const userId = req.user.id;
-
-    if (!movieId)
-      return validationErrorResponse(res, { movieId: "Movie ID required" });
-
-    const existingItem = await prisma.watchlistItem.findUnique({
-      where: { userId_movieId: { userId, movieId } },
-    });
-    if (!existingItem) return notFoundResponse(res, "Not in watchlist");
-
-    const data = await prisma.watchlistItem.delete({
-      where: { userId_movieId: { userId, movieId } },
-    });
-
-    return successResponse(res, data, "Removed");
-  } catch (error) {
-    console.error("Error:", error);
-    return serverErrorResponse(res);
+  const existingItem = await prisma.watchlistItem.findUnique({
+    where: { userId_movieId: { userId, movieId } },
+  });
+  if (!existingItem) {
+    throw new AppError("Not in watchlist", 404);
   }
-};
+
+  const updateData = {};
+
+  // Status validation handled by middleware
+
+  // Rating validation handled by middleware
+  if (rating !== undefined) {
+    updateData.rating = rating; // Validated by middleware as number or null
+  }
+
+  if (notes !== undefined) updateData.notes = notes || null;
+
+  if (Object.keys(updateData).length === 0) {
+    throw new AppError("Provide at least one field", 400);
+  }
+
+  const data = await prisma.watchlistItem.update({
+    where: { userId_movieId: { userId, movieId } },
+    data: updateData,
+    include: { movie: true },
+  });
+
+  return successResponse(res, data, "Updated");
+});
+
+const removeMovieFromWatchlist = asyncHandler(async (req, res, next) => {
+  const { movieId } = req.body; // Usually DELETE uses params but code uses body. Keeping consistent.
+  const userId = req.user.id;
+
+  if (!movieId) {
+    throw new AppError("Movie ID required", 400);
+  }
+
+  const existingItem = await prisma.watchlistItem.findUnique({
+    where: { userId_movieId: { userId, movieId } },
+  });
+  if (!existingItem) {
+    throw new AppError("Not in watchlist", 404);
+  }
+
+  const data = await prisma.watchlistItem.delete({
+    where: { userId_movieId: { userId, movieId } },
+  });
+
+  return successResponse(res, data, "Removed");
+});
 
 export {
   addMovieToWatchlist,

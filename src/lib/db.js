@@ -1,10 +1,10 @@
 /* ============================================
-   DATABASE CONFIGURATION
+   DATABASE INFRASTRUCTURE
    ============================================ */
 
 import { PrismaClient } from "../generated/prisma/client.ts";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { env } from "./env.js";
+import { env } from "../config/env.js";
 
 // SQLite adapter for Prisma (better performance with better-sqlite3 driver)
 const adapter = new PrismaBetterSqlite3({

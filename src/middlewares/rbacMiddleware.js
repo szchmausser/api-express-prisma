@@ -1,14 +1,14 @@
-import { errorResponse } from "../utils/apiResponse.js";
+import AppError from "../utils/AppError.js";
 
 /**
  * Middleware Factory: Creates a middleware to validate a specific permission.
  * Usage: router.post('/', requirePermission('create_movies'), controller)
  *
- * Logic:
- * 1. Checks if req.user exists (populated by authMiddleware).
- * 2. Collects all permissions from user's roles and direct permissions.
- * 3. Checks if the required permission is present.
- * 4. Allows access for 'super-admin' or 'admin' role automatically.
+ * LOGIC FLOW:
+ * 1. Pre-requisite: `req.user` must exist (this middleware must run AFTER `protect`).
+ * 2. Permissions Collection: We merge "Role-based permissions" and "Direct user permissions" into a single Set.
+ * 3. Super Admin Bypass: 'admin' or 'super-admin' roles get automatic approval.
+ * 4. Specific Check: Verify if the requested permission exists in the user's set.
  *
  * @param {string} requiredPermission - The name of the permission to check (e.g., 'create_movies')
  * @returns {Function} Express middleware function
@@ -19,16 +19,14 @@ export const requirePermission = (requiredPermission) => {
       const user = req.user;
 
       if (!user) {
-        return errorResponse(res, "Unauthorized: No user found", 401);
+        return next(new AppError("Unauthorized: No user found", 401));
       }
 
       if (!user.roles) {
         // This might happen if authMiddleware didn't eager load roles
         // For safety, deny.
-        return errorResponse(
-          res,
-          "Access Denied: No role information available",
-          403
+        return next(
+          new AppError("Access Denied: No role information available", 403)
         );
       }
 
@@ -64,14 +62,12 @@ export const requirePermission = (requiredPermission) => {
         return next();
       }
 
-      return errorResponse(
-        res,
-        `Missing permission: ${requiredPermission}`,
-        403
+      return next(
+        new AppError(`Missing permission: ${requiredPermission}`, 403)
       );
     } catch (error) {
       console.error("RBAC Error:", error);
-      return errorResponse(res, "Authorization failed", 500);
+      return next(new AppError("Authorization failed", 500));
     }
   };
 };

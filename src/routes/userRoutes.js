@@ -11,6 +11,11 @@ import {
   deleteUser,
 } from "../controllers/userController.js";
 import { protect } from "../middlewares/authMiddleware.js";
+import { validateRequest } from "../middlewares/validateRequest.js";
+import {
+  createUserSchema,
+  updateUserSchema,
+} from "../validators/userValidator.js";
 
 const router = express.Router();
 
@@ -31,8 +36,8 @@ const router = express.Router();
 
 router.get("/", protect, getAllUsers);
 router.get("/:id", protect, getUserById);
-router.post("/", createUser); // Allow public creation for now
-router.put("/:id", protect, updateUser);
+router.post("/", validateRequest(createUserSchema), createUser); // Allow public creation for now
+router.put("/:id", protect, validateRequest(updateUserSchema), updateUser);
 router.delete("/:id", protect, deleteUser);
 
 export default router;

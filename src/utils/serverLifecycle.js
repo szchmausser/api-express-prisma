@@ -1,4 +1,4 @@
-// src/config/processHandlers.js
+// src/utils/serverLifecycle.js
 
 /**
  * Registra los manejadores de eventos para errores de proceso y cierre elegante.

@@ -9,7 +9,7 @@ import { env } from "./config/env.js"; // Then validate them
 import cookieParser from "cookie-parser";
 
 // Database
-import { connectDB, disconnectDB } from "./config/db.js";
+import { connectDB, disconnectDB } from "./lib/db.js";
 
 // Middlewares
 import configureHelmet from "./middlewares/securityMiddleware.js";
@@ -23,7 +23,7 @@ import watchlistRoutes from "./routes/watchlistRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 
 // Configuration
-import initializeProcessHandlers from "./config/processHandlers.js";
+import initializeProcessHandlers from "./utils/serverLifecycle.js";
 
 /* ============================================
    APP INITIALIZATION
