@@ -1,0 +1,7 @@
+model Role {
+  id          String       @id @default(uuid())
+  name        String       @unique // ej: "admin", "editor", "user"
+  description String?
+  users       User[]
+  permissions Permission[]
+}

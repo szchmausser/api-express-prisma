@@ -1,0 +1,36 @@
+model WatchlistItem {
+  id String @id @default(uuid())
+
+  // Claves Foráneas (FK) para la relación Muchos a Muchos entre User y Movie.
+  userId  String
+  movieId String
+
+  status    WatchlistStatus @default(PLANNED)
+  rating    Int?
+  notes     String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  // user: Relación MUCHOS a UNO. (Un WatchlistItem pertenece a un User)
+  // [Cardinalidad: Uno (User)]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // movie: Relación MUCHOS a UNO. (Un WatchlistItem se refiere a una Movie)
+  // [Cardinalidad: Uno (Movie)]
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  // Restricción de unicidad compuesta (IMPORTANTE):
+  // Esta restricción es la que fuerzá la tabla a actuar como una tabla de **PERTENENCIA** (M:N).
+  // Significado: Un usuario (userId) solo puede tener UNA entrada por película (movieId). 
+  // Si esta línea se omitiera, la tabla se convertiría en una tabla de **EVENTOS/INSTANCIAS**
+  // (como un Historial de Compras o un Log de Sesiones) donde se permiten múltiples registros 
+  // para la misma combinación de User y Movie.
+  @@unique([userId, movieId])
+}
+
+enum WatchlistStatus {
+  PLANNED
+  WATCHING
+  COMPLETED
+  DROPPED
+}

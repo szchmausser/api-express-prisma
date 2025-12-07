@@ -1,7 +1,8 @@
--- database: ./dev.db
--- Database: dev.db
+-- database: c:\Desarrollo\api-express-prisma\src\database\dev.db
+
 -- Purpose: Seed Roles, Permissions, Users, and their relations (RBAC)
 -- Usage: Execute this in SQLite extension or via sqlite3 CLI
+
 -- 1. Permissions
 INSERT OR IGNORE INTO
     Permission (id, name, description)

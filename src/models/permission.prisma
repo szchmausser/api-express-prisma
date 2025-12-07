@@ -1,0 +1,7 @@
+model Permission {
+  id          String  @id @default(uuid())
+  name        String  @unique // ej: "create_movie", "delete_user"
+  description String?
+  roles       Role[]
+  users       User[] // Para permisos directos
+}

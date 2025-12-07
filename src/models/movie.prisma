@@ -1,0 +1,22 @@
+model Movie {
+  id          String  @id @default(uuid())
+  title       String
+  overview    String?
+  releaseYear Int
+  genres      Json?
+  runtime     Int?
+  posterUrl   String?
+
+  // Clave Foránea (FK) siguiendo la convención: userId
+  userId String
+
+  createdAt DateTime @default(now())
+
+  // user: Relación MUCHOS a UNO. (Una Movie pertenece a un User)
+  // [Cardinalidad: Uno (User)]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // watchlistItems: Relación UNO a MUCHOS (a través de la tabla de unión). (Una Movie puede estar en muchos WatchlistItems)
+  // [Cardinalidad: Mucho (WatchlistItem[])]
+  watchlistItems WatchlistItem[]
+}

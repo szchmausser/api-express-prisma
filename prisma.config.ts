@@ -4,12 +4,24 @@ import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  /**
+   * Definicion del Schema de Prisma & Estructura del Proyecto
+   * 
+   * Hemos personalizado la estructura predeterminada de Prisma para que sea más "Laravel-like":
+   * 
+   * - schema: "src/models"        -> Archivos de modelos individuales (.prisma)
+   * - migrations: "src/migrations" -> Historial de migraciones SQL
+   * - seeds: "src/database/seeds"  -> Scripts de poblado de base de datos modular
+   * 
+   * Esta configuración permite mantener todo el código fuente dentro de `src/` 
+   * y organizar los modelos de manera modular.
+   */
+  schema: "src/models",
   migrations: {
-    path: "prisma/migrations",
-    seed: 'tsx prisma/seed.ts',
+    path: "src/migrations",
+    seed: 'npx tsx src/database/seeds/seed.ts',
   },
   datasource: {
-    url: env("DATABASE_URL") || "file:./dev.db",
+    url: env("DATABASE_URL"),
   },
 });

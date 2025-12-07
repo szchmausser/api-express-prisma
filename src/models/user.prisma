@@ -1,0 +1,21 @@
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  // Relaciones:
+
+  // movies: Relación UNO a MUCHOS. (Un User puede tener muchas Movies)
+  // [Cardinalidad: Mucho (Movie[])]
+  movies Movie[]
+
+  // watchlistItems: Relación UNO a MUCHOS (a través de la tabla de unión). (Un User puede tener muchos WatchlistItems)
+  // [Cardinalidad: Mucho (WatchlistItem[])]
+  watchlistItems WatchlistItem[]
+
+  // Relaciones de Seguridad (RBAC)
+  roles       Role[]
+  permissions Permission[] // Permisos directos (Opcional)
+}
